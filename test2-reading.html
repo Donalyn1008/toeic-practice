@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Test 2 閱讀練習</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">TOEIC Test 2</p>
+        <h1 id="pageTitle">Test 2 閱讀練習</h1>
+        <div class="mini-nav">
+          <a href="test2-listening.html">Test 2 聽力</a>
+          <a href="listening.html">Test 1 聽力</a>
+          <a href="index.html">Test 1 閱讀</a>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="resetSession" type="button" class="ghost">重設作答</button>
+        <button id="togglePanel" type="button">答案 / 詳解</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="題目清單">
+        <div class="stat-grid">
+          <div><span id="doneCount">0</span><small>已作答</small></div>
+          <div><span id="scoreCount">0</span><small>答對</small></div>
+          <div><span id="accuracy">0%</span><small>正確率</small></div>
+        </div>
+
+        <label class="field">
+          <span>篩選</span>
+          <select id="filter">
+            <option value="all">全部題目</option>
+            <option value="todo">未作答</option>
+            <option value="wrong">錯題</option>
+            <option value="flagged">標記題</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>段落</span>
+          <select id="partFilter">
+            <option value="all">全部 Part</option>
+            <option value="Part 5">Part 5</option>
+            <option value="Part 6">Part 6</option>
+            <option value="Part 7">Part 7</option>
+          </select>
+        </label>
+
+        <div class="jump-row">
+          <button id="prevQuestion" type="button" class="icon-btn" title="上一題">‹</button>
+          <label class="field jump-field">
+            <span>跳題</span>
+            <input id="jumpInput" type="number" min="101" max="200" value="101">
+          </label>
+          <button id="nextQuestion" type="button" class="icon-btn" title="下一題">›</button>
+        </div>
+
+        <div id="questionMap" class="question-map"></div>
+      </aside>
+
+      <section class="practice">
+        <div id="audioDock" class="audio-dock" hidden>
+          <audio id="audioPlayer" controls preload="metadata"></audio>
+        </div>
+
+        <div class="question-shell">
+          <div class="question-meta">
+            <span id="partLabel"></span>
+            <span id="statusLabel"></span>
+          </div>
+
+          <figure class="source-page">
+            <img id="pageImage" src="" alt="">
+          </figure>
+
+          <div class="question-card">
+            <div class="question-heading">
+              <h2 id="questionTitle"></h2>
+              <button id="flagButton" type="button" class="flag" aria-pressed="false">標記</button>
+            </div>
+            <p id="questionPrompt"></p>
+            <div id="choices" class="choices" role="radiogroup" aria-label="選項"></div>
+          </div>
+
+          <div class="answer-actions">
+            <button id="submitAnswer" type="button">確認答案</button>
+            <button id="showAnswer" type="button" class="ghost">看答案</button>
+            <button id="nextAfterSubmit" type="button" class="ghost">下一題</button>
+          </div>
+
+          <section id="resultBox" class="result" hidden></section>
+        </div>
+      </section>
+
+      <aside id="editorPanel" class="editor-panel" aria-label="答案與詳解編輯">
+        <h2>答案 / 詳解</h2>
+        <p class="panel-note">第二回答案尚未設定。你提供答案表後，我可以一次匯入。</p>
+
+        <label class="field">
+          <span>本題答案</span>
+          <select id="answerEdit">
+            <option value="">未設定</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>本題詳解</span>
+          <textarea id="explanationEdit" rows="8" placeholder="把詳解貼在這裡"></textarea>
+        </label>
+
+        <button id="saveExplanation" type="button">儲存本題設定</button>
+
+        <details>
+          <summary>匯入 / 匯出答案詳解 JSON</summary>
+          <textarea id="bulkJson" rows="8" placeholder='例如：{"101":{"answer":"B","explanation":"..."}}'></textarea>
+          <div class="bulk-actions">
+            <button id="importJson" type="button" class="ghost">匯入</button>
+            <button id="exportJson" type="button" class="ghost">匯出</button>
+          </div>
+        </details>
+      </aside>
+    </main>
+
+    <script>window.TEST2_PAGE = "reading";</script>
+    <script src="test2-data.js"></script>
+    <script src="test2-official-explanations.js"></script>
+    <script src="test2-app.js"></script>
+  </body>
+</html>
