@@ -1,104 +1,33 @@
-window.OFFICIAL_EXPLANATIONS = {
-  101: { answer: "C", explanation: "than before 表示比較，空格需用比較級形容詞 harder。" },
-  102: { answer: "C", explanation: "修飾動詞 be handled 要用副詞 cautiously，表示小心地操作。" },
-  103: { answer: "B", explanation: "24 hours after the cardholder has activated it 表示啟用後 24 小時。" },
-  104: { answer: "A", explanation: "be attributed to 表示歸因於，是固定用法。" },
-  105: { answer: "A", explanation: "at the request of residents 表示應居民要求，是固定搭配。" },
-  106: { answer: "C", explanation: "monitor it constantly 表示持續監控；副詞 constantly 最合文意。" },
-  107: { answer: "C", explanation: "with an individual interest in marketing 表示個人的興趣，需名詞單數 interest。" },
-  108: { answer: "C", explanation: "橋需要修理，表示結構不穩定，unstable 符合語意。" },
-  109: { answer: "D", explanation: "主詞 members 為複數，句子缺主要動詞，需原形動詞 support。" },
-  110: { answer: "C", explanation: "of 後面與 opportunity 並列，需名詞 excitement。" },
-  111: { answer: "B", explanation: "in favor of 表示贊成、支持，符合後文她認為員工需要時間適應。" },
-  112: { answer: "B", explanation: "conservation efforts 表示保育工作，為常見搭配。" },
-  113: { answer: "C", explanation: "in honor of 表示為向某人致敬，是固定片語。" },
-  114: { answer: "A", explanation: "still a long way from being completed 表示仍離完成很遠。" },
-  115: { answer: "C", explanation: "前後為對比：本國股市上漲，而其他國家下跌，需 whereas。" },
-  116: { answer: "A", explanation: "空格作從句主詞，表示誰可能願意週末工作，需 who。" },
-  117: { answer: "D", explanation: "Over the past few months 常搭配現在完成式 has impressed。" },
-  118: { answer: "A", explanation: "existing customers 表示現有顧客，形容詞 existing 修飾 ones。" },
-  119: { answer: "A", explanation: "indications 是名詞，前面需形容詞 firm 表示確定的跡象。" },
-  120: { answer: "D", explanation: "修飾形容詞 lower 需副詞 considerably，表示大幅降低。" },
-  121: { answer: "C", explanation: "地磚與燈具需要被更換，需過去分詞 replaced。" },
-  122: { answer: "D", explanation: "be receptive to 表示樂於接受，符合領導者接受他人想法。" },
-  123: { answer: "C", explanation: "空格表示攝影師的影像，需所有格關係代名詞 whose。" },
-  124: { answer: "B", explanation: "make a commitment to 表示做出承諾，是固定搭配。" },
-  125: { answer: "B", explanation: "however costly that is 表示無論那有多昂貴。" },
-  126: { answer: "B", explanation: "maintenance 是名詞，前面需形容詞 periodic，表示定期維護。" },
-  127: { answer: "B", explanation: "each sale he makes 表示他做成的每一筆銷售。" },
-  128: { answer: "C", explanation: "正面的調查結果會強化聲譽，reinforce 符合語意。" },
-  129: { answer: "B", explanation: "為避免負面宣傳，與客戶的分歧會 confidentially 私下解決。" },
-  130: { answer: "D", explanation: "a release from stress 表示從壓力中獲得釋放，需名詞 release。" },
+﻿window.OFFICIAL_EXPLANATIONS = (() => {
+  const parse = (text) => Object.fromEntries(text.split(',').map((part) => {
+    const [n, a] = part.trim().split(':');
+    return [n, a];
+  }));
+  const image = (page) => `test1_reading_explanations/page_${String(page).padStart(2, "0")}.png`;
+  const buildMap = () => {
+    const map = {};
+    const single = (start, end, page) => { for (let n = start; n <= end; n += 1) map[n] = { end: n, images: [image(page)] }; };
+    const group = (start, end, pages) => {
+      const images = [].concat(pages).map(image);
+      for (let n = start; n <= end; n += 1) map[n] = { end, images: n === end ? images : [] };
+    };
+    single(101,103,1); single(104,122,2); single(123,130,3);
+[[131,134,3],[135,138,4],[139,142,4],[143,146,5],[147,148,5],[149,150,5],[151,152,6],[153,155,6],[156,157,6],[158,160,7],[161,164,7],[165,168,8],[169,171,8],[172,175,8],[176,180,9],[181,185,9],[186,190,10],[191,195,10],[196,200,10]].forEach(([s,e,p]) => group(s,e,p));
+    return map;
+  };
+  const map = buildMap();
+  const entries = (answers) => Object.fromEntries(Object.entries(answers).map(([number, answer]) => {
+    const n = Number(number);
+    const detail = map[n] || {};
+    const waiting = detail.end && detail.end !== n && !detail.images?.length;
+    return [number, {
+      answer,
+      explanation: waiting ? `本題組的翻譯、解析與辭彙會顯示在第 ${detail.end} 題。` : "詳解、翻譯與辭彙請看下方截圖。",
+      ...(detail.images?.length === 1 ? { explanationImage: detail.images[0] } : {}),
+      ...(detail.images?.length > 1 ? { explanationImages: detail.images } : {})
+    }];
+  }));
+  const answers = parse('101:C,102:C,103:B,104:A,105:A,106:C,107:C,108:C,109:D,110:C,111:B,112:B,113:C,114:A,115:C,116:A,117:D,118:A,119:A,120:D,121:C,122:D,123:C,124:B,125:B,126:B,127:B,128:C,129:B,130:D,131:D,132:C,133:D,134:B,135:C,136:B,137:D,138:A,139:B,140:A,141:C,142:D,143:D,144:B,145:A,146:D,147:D,148:C,149:B,150:C,151:C,152:D,153:B,154:A,155:C,156:A,157:D,158:B,159:C,160:B,161:B,162:A,163:C,164:D,165:C,166:B,167:A,168:B,169:A,170:D,171:B,172:D,173:A,174:D,175:C,176:B,177:D,178:A,179:C,180:A,181:C,182:B,183:D,184:B,185:A,186:D,187:A,188:B,189:B,190:D,191:A,192:B,193:C,194:D,195:D,196:C,197:C,198:C,199:D,200:D');
+  return entries(answers);
+})();
 
-  131: { answer: "D", explanation: "between June 4 and June 7 表示 6 月 4 日到 7 日之間。" },
-  132: { answer: "C", explanation: "前句說更換新設備，後句提出更大的冰箱作例子，需 For example。" },
-  133: { answer: "D", explanation: "祈使句省略主詞，需原形動詞 utilize。" },
-  134: { answer: "B", explanation: "前句請員工使用會議室，後句說這兩個空間為午餐休息保留，銜接最自然。" },
-  135: { answer: "C", explanation: "on June 1 是未來時間，訂閱將於該日到期，需 will expire。" },
-  136: { answer: "B", explanation: "charges will be applied to your credit card 為被動語態。" },
-  137: { answer: "D", explanation: "後文列出續訂的好處，所以開頭應說有很多理由再次訂閱。" },
-  138: { answer: "A", explanation: "over the course of the year 表示在一年期間，是固定說法。" },
-  139: { answer: "B", explanation: "solar panels 屬能源相關專案，energy project 為名詞作形容詞用。" },
-  140: { answer: "A", explanation: "前文介紹太陽能板計畫，接著說環保團體支持，語意連貫。" },
-  141: { answer: "C", explanation: "which 指代 Gillen High School，補充說明該校將裝 225 片面板。" },
-  142: { answer: "D", explanation: "太陽能板可降低支出，因此帶來 annual savings。" },
-  143: { answer: "D", explanation: "conducted an inspection 表示進行檢查，是固定搭配。" },
-  144: { answer: "B", explanation: "滅火器與扶手都和安全有關，所以是 safety issues。" },
-  145: { answer: "A", explanation: "前句說需增加滅火器，否則會被罰款，因果銜接最自然。" },
-  146: { answer: "D", explanation: "they 指代前面的 handrails，複數名詞需用複數代名詞。" },
-
-  147: { answer: "D", explanation: "coupon 提到 rides、roller coaster，可判斷用於 amusement park。" },
-  148: { answer: "C", explanation: "famous Cliffdrop Roller Coaster 表示有知名遊樂設施。" },
-  149: { answer: "B", explanation: "對話說 many components were faulty，表示寄來有瑕疵零件。" },
-  150: { answer: "C", explanation: "I will see to it 回應找 replacement supplier，表示她會尋找替代供應商。" },
-  151: { answer: "C", explanation: "她收到 Athena 8 手機殼而非訂購的 Athena 7，表示寄錯商品。" },
-  152: { answer: "D", explanation: "她要求對方 cover the cost of return shipping，表示負擔費用。" },
-  153: { answer: "B", explanation: "memo 寄給 Hylox Tower tenants，也就是建築物使用者/住戶。" },
-  154: { answer: "A", explanation: "occupants are advised to close their blinds，表示關上部分窗戶遮蔽物。" },
-  155: { answer: "C", explanation: "文中未提目前仍有空間出租，其餘選項皆可由 memo 推得。" },
-  156: { answer: "A", explanation: "storeroom does not have enough space，表示儲藏空間不足。" },
-  157: { answer: "D", explanation: "新店位於 Color Kitchen 餐廳樓上，表示會與另一商家共用建築物。" },
-  158: { answer: "B", explanation: "文章主要說 Casa Bella 將在印度開店並可能擴展，屬零售公司展店計畫。" },
-  159: { answer: "C", explanation: "文中說若印度成功才可能拓展到東南亞，尚未在東南亞營運。" },
-  160: { answer: "B", explanation: "句子說消費者收入增加，最適合放在說印度經濟成長讓市場有吸引力之後。" },
-  161: { answer: "B", explanation: "信件告知 Roy 關於 groundbreaking ceremony 的計畫與分工。" },
-  162: { answer: "A", explanation: "信中說類似活動 across the country，暗示 Dauntel 在全國各地有建案。" },
-  163: { answer: "C", explanation: "Roy 要把 marketing materials 加入相關資訊並分發，表示修訂宣傳資料。" },
-  164: { answer: "D", explanation: "信中建議邀請 important personalities from the community，即社區代表人物。" },
-  165: { answer: "C", explanation: "Torrez 說停車位在 Lot G，離辦公室很遠。" },
-  166: { answer: "B", explanation: "公司把較近車位留給 clients，目的是改善訪客進出。" },
-  167: { answer: "A", explanation: "她回應 manager 的建議說 I tried earlier，表示已和主管談過。" },
-  168: { answer: "B", explanation: "Salgado 說她搭公車並在 Harrison Avenue 下車，表示使用大眾運輸。" },
-  169: { answer: "A", explanation: "notice 是進入 gallery 前給 ticket holders 的規定，最可能在售票處旁。" },
-  170: { answer: "D", explanation: "garden 於 July 10 關閉，因 annual fund-raiser，屬慈善募款活動。" },
-  171: { answer: "B", explanation: "該句解釋某些展品不能拍照的原因，應放在攝影限制後。" },
-  172: { answer: "D", explanation: "資訊主要鼓勵旅客使用 Easy Board 電子報到服務。" },
-  173: { answer: "A", explanation: "machines located adjacent to a screen listing departures and arrivals，表示在顯示幕旁。" },
-  174: { answer: "D", explanation: "有托運行李的旅客需 proceed with luggage to Desk 7，表示可交付行李。" },
-  175: { answer: "C", explanation: "April 15 將 completely switch to digital check-in，改變的是報到程序。" },
-  176: { answer: "B", explanation: "questionnaires distributed in May，表示五月進行問卷調查。" },
-  177: { answer: "D", explanation: "new schedules will start on August 15，營業時間自 8 月 15 日延長。" },
-  178: { answer: "A", explanation: "Ferris 說 since I retired last year，表示他目前已退休，最接近 unemployed。" },
-  179: { answer: "C", explanation: "Ferris 住處最近的中心只延長到 8:00，而文章說 Belleville 8:00 關門。" },
-  180: { answer: "A", explanation: "他要求 reconsider 並讓所有中心延長相同時間，表示修改計畫。" },
-  181: { answer: "C", explanation: "special exhibits will be set up in Bergman Hall 中 set up 表示安排、設置。" },
-  182: { answer: "B", explanation: "special exhibits 不含在一般票價內，需額外付費。" },
-  183: { answer: "B", explanation: "fire sprinkler 發生問題造成水損，表示設備故障。" },
-  184: { answer: "B", explanation: "6/25-7/2 期間展覽移至 Sanderson Hall；該日期落在 Communicating by Satellite。" },
-  185: { answer: "A", explanation: "找不到 relocated exhibit 的訪客應 ask one of our employees for assistance。" },
-  186: { answer: "D", explanation: "memo 提醒員工須在週五前告知是否參加，重點是確認期限。" },
-  187: { answer: "A", explanation: "Loris 推薦參觀 Simon Island local attractions，其中包含博物館。" },
-  188: { answer: "B", explanation: "Windward Inn has a view of the Atlantic Ocean，表示可看海景。" },
-  189: { answer: "B", explanation: "冬季 5 days a week 且班次較少；春季 7 days a week 且班次較多。" },
-  190: { answer: "D", explanation: "公司旅遊在 2 月 22 日，用冬季時刻表，返程 4:15 從島上出發，5:00 回 Brunswick。" },
-  191: { answer: "A", explanation: "Buzzchain 讓消費者評論產品並協助 online marketing，表示幫公司推廣產品。" },
-  192: { answer: "B", explanation: "Mr. Morgan 的類別是 Household products，表示他對家庭用品有興趣。" },
-  193: { answer: "C", explanation: "他收到 Berry Fresh 和 Crisp Sheets 兩種香味，表示至少有兩種款式。" },
-  194: { answer: "D", explanation: "他詢問是否能盡快寄更多產品給他評論，目的為做更多 reviews。" },
-  195: { answer: "D", explanation: "他第一篇得到最高 250 點仍不夠換涼鞋，表示該商品超過 250 點。" },
-  196: { answer: "C", explanation: "Janice Warren from Topflight Fitness will lead the class，表示她是健身/瑜伽指導者。" },
-  197: { answer: "C", explanation: "課程費用 $10 per person，Ewing 需支付 10 美元。" },
-  198: { answer: "C", explanation: "表格未說 Ewing 會租瑜伽墊，只說墊子可租。" },
-  199: { answer: "D", explanation: "整修期間 front entrance blocked off，住戶應使用 Grove Street 附近的門。" },
-  200: { answer: "D", explanation: "newsletter 說瑜伽課照片在 on-site gym 拍攝，表示課程因天候不佳改在室內。" }
-};

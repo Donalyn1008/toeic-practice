@@ -1,367 +1,191 @@
-const letters = ["A", "B", "C", "D"];
-const storageKey = "toeic-listening-practice-v1";
-const overrideKey = "toeic-listening-overrides-v1";
-const baseQuestions = window.LISTENING_DATA.questions;
+﻿(() => {
+  const modeFromPath = location.pathname.includes("listening") ? "listening" : "reading";
+  const namespace = window.TEST_NAMESPACE || (window.TEST_DATA ? "test3" : window.TEST2_DATA ? "test2" : "test1");
+  const pageMode = window.TEST_PAGE || modeFromPath;
 
-let session = loadJson(storageKey, {});
-let overrides = loadJson(overrideKey, {});
-let index = 0;
-let selected = null;
-let submitted = false;
-let filter = "all";
-let partFilter = "all";
-
-const el = {
-  audioPlayer: document.getElementById("audioPlayer"),
-  doneCount: document.getElementById("doneCount"),
-  scoreCount: document.getElementById("scoreCount"),
-  accuracy: document.getElementById("accuracy"),
-  filter: document.getElementById("filter"),
-  partFilter: document.getElementById("partFilter"),
-  questionMap: document.getElementById("questionMap"),
-  jumpInput: document.getElementById("jumpInput"),
-  prevQuestion: document.getElementById("prevQuestion"),
-  nextQuestion: document.getElementById("nextQuestion"),
-  partLabel: document.getElementById("partLabel"),
-  statusLabel: document.getElementById("statusLabel"),
-  extraBox: document.getElementById("extraBox"),
-  sourcePage: document.getElementById("sourcePage"),
-  pageImage: document.getElementById("pageImage"),
-  questionTitle: document.getElementById("questionTitle"),
-  questionPrompt: document.getElementById("questionPrompt"),
-  choices: document.getElementById("choices"),
-  flagButton: document.getElementById("flagButton"),
-  submitAnswer: document.getElementById("submitAnswer"),
-  showAnswer: document.getElementById("showAnswer"),
-  nextAfterSubmit: document.getElementById("nextAfterSubmit"),
-  resultBox: document.getElementById("resultBox"),
-  resetSession: document.getElementById("resetSession"),
-  togglePanel: document.getElementById("togglePanel"),
-  editorPanel: document.getElementById("editorPanel"),
-  answerEdit: document.getElementById("answerEdit"),
-  explanationEdit: document.getElementById("explanationEdit"),
-  saveExplanation: document.getElementById("saveExplanation"),
-  bulkJson: document.getElementById("bulkJson"),
-  importJson: document.getElementById("importJson"),
-  exportJson: document.getElementById("exportJson")
-};
-
-el.audioPlayer.src = window.LISTENING_DATA.audio;
-
-function loadJson(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveSession() {
-  localStorage.setItem(storageKey, JSON.stringify(session));
-}
-
-function saveOverrides() {
-  localStorage.setItem(overrideKey, JSON.stringify(overrides));
-}
-
-function getQuestion(i = index) {
-  const question = baseQuestions[i];
-  const official = window.LISTENING_OFFICIAL_EXPLANATIONS?.[question.number] || {};
-  const override = overrides[question.number] || {};
-  return { ...question, ...official, ...override };
-}
-
-function filteredIndexes() {
-  return baseQuestions
-    .map((question, i) => ({ question, i, state: session[question.number] || {} }))
-    .filter(({ question, state }) => {
-      if (partFilter !== "all" && question.part !== partFilter) return false;
-      if (filter === "todo") return !state.answer;
-      if (filter === "wrong") return state.answer && state.correct === false;
-      if (filter === "flagged") return state.flagged;
-      return true;
-    })
-    .map(({ i }) => i);
-}
-
-function renderStats() {
-  const states = baseQuestions.map((question) => session[question.number]).filter(Boolean);
-  const done = states.filter((state) => state.answer).length;
-  const correct = states.filter((state) => state.correct).length;
-  el.doneCount.textContent = done;
-  el.scoreCount.textContent = correct;
-  el.accuracy.textContent = done ? `${Math.round((correct / done) * 100)}%` : "0%";
-}
-
-function renderMap() {
-  el.questionMap.innerHTML = "";
-  filteredIndexes().forEach((i) => {
-    const question = baseQuestions[i];
-    const state = session[question.number] || {};
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "map-btn";
-    btn.textContent = question.number;
-    btn.title = `第 ${question.number} 題`;
-    if (i === index) btn.classList.add("current");
-    if (state.answer && state.correct) btn.classList.add("correct");
-    if (state.answer && state.correct === false) btn.classList.add("wrong");
-    if (state.flagged) btn.classList.add("flagged");
-    btn.addEventListener("click", () => goTo(i));
-    el.questionMap.appendChild(btn);
-  });
-}
-
-function renderQuestion() {
-  const question = getQuestion();
-  const state = session[question.number] || {};
-  selected = state.answer || null;
-  submitted = Boolean(state.answer);
-
-  el.partLabel.textContent = question.part;
-  el.statusLabel.textContent = question.answer ? "答案已設定" : "尚未設定答案";
-  el.questionTitle.textContent = `第 ${question.number} 題`;
-  el.questionPrompt.textContent = question.prompt;
-  el.jumpInput.value = question.number;
-  el.flagButton.setAttribute("aria-pressed", state.flagged ? "true" : "false");
-  el.flagButton.textContent = state.flagged ? "已標記" : "標記";
-
-  el.extraBox.hidden = !question.extra;
-  el.extraBox.textContent = question.extra || "";
-  el.sourcePage.hidden = !question.pageImage;
-  if (question.pageImage) {
-    el.pageImage.src = question.pageImage;
-    el.pageImage.alt = `第 ${question.number} 題圖片`;
+  function getConfig() {
+    if (window.TEST_DATA) return window.TEST_DATA[pageMode];
+    if (window.TEST2_DATA) return window.TEST2_DATA[pageMode];
+    if (window.TEST3_DATA) return window.TEST3_DATA[pageMode];
+    if (window.LISTENING_DATA) return { title: "Test 1 聽力練習", mode: "listening", audio: window.LISTENING_DATA.audio, questions: window.LISTENING_DATA.questions };
+    return { title: "Test 1 閱讀練習", mode: "reading", questions: window.PRACTICE_DATA.questions, passages: window.PRACTICE_DATA.passages };
   }
 
-  el.choices.innerHTML = "";
-  question.options.forEach((text, optionIndex) => {
-    const letter = letters[optionIndex];
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "choice";
-    button.setAttribute("role", "radio");
-    button.setAttribute("aria-checked", selected === letter ? "true" : "false");
-    button.innerHTML = `<span class="choice-letter">${letter}</span><span>${escapeHtml(text)}</span>`;
-    if (selected === letter) button.classList.add("selected");
-    if (submitted && question.answer && letter === question.answer) button.classList.add("correct-choice");
-    if (submitted && question.answer && selected === letter && selected !== question.answer) button.classList.add("wrong-choice");
-    button.addEventListener("click", () => choose(letter));
-    el.choices.appendChild(button);
-  });
-
-  el.answerEdit.value = question.answer || "";
-  el.explanationEdit.value = question.explanation || "";
-  el.submitAnswer.disabled = !selected || submitted;
-  renderResult();
-  renderStats();
-  renderMap();
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-function choose(letter) {
-  if (submitted) return;
-  selected = letter;
-  el.submitAnswer.disabled = false;
-  [...el.choices.children].forEach((button, i) => {
-    const isSelected = letters[i] === letter;
-    button.classList.toggle("selected", isSelected);
-    button.setAttribute("aria-checked", isSelected ? "true" : "false");
-  });
-}
-
-function submit() {
-  const question = getQuestion();
-  if (!selected) return;
-  const correct = question.answer ? selected === question.answer : null;
-  session[question.number] = {
-    ...(session[question.number] || {}),
-    answer: selected,
-    correct
+  const config = getConfig();
+  const questions = config.questions || [];
+  const letters = ["A", "B", "C", "D"];
+  const storageKey = `toeic-${namespace}-${config.mode}-session-v2`;
+  const overrideKey = `toeic-${namespace}-${config.mode}-overrides-v2`;
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    title: $("pageTitle"), doneCount: $("doneCount"), scoreCount: $("scoreCount"), accuracy: $("accuracy"), filter: $("filter"), partFilter: $("partFilter"), prev: $("prevQuestion"), next: $("nextQuestion"), jump: $("jumpInput"), map: $("questionMap"), audioDock: $("audioDock"), audio: $("audioPlayer"), part: $("partLabel"), status: $("statusLabel"), passage: $("passageBox"), pageImage: $("pageImage"), titleQ: $("questionTitle"), flag: $("flagButton"), prompt: $("questionPrompt"), choices: $("choices"), submit: $("submitAnswer"), show: $("showAnswer"), nextAfter: $("nextAfterSubmit"), result: $("resultBox"), togglePanel: $("togglePanel"), panel: $("editorPanel"), answerEdit: $("answerEdit"), explanationEdit: $("explanationEdit"), saveExplanation: $("saveExplanation"), bulkJson: $("bulkJson"), importJson: $("importJson"), exportJson: $("exportJson"), reset: $("resetSession")
   };
-  saveSession();
-  renderQuestion();
-  scrollResultIntoView();
-}
 
-function reveal() {
-  const question = getQuestion();
-  if (!question.answer) {
-    showPending("這題還沒有標準答案。等你提供聽力答案表後，我可以幫你補上。");
-    return;
+  if (el.title) el.title.textContent = config.title;
+  document.title = config.title;
+  if (el.audioDock && config.audio) { el.audioDock.hidden = false; el.audio.src = config.audio; } else if (el.audioDock) { el.audioDock.hidden = true; }
+
+  let index = 0;
+  let session = load(storageKey, {});
+  let overrides = load(overrideKey, {});
+
+  function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } }
+  function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+  function officialFor(number) {
+    if (namespace === "test1" && config.mode === "listening") return window.LISTENING_OFFICIAL_EXPLANATIONS?.[number] || {};
+    if (namespace === "test1") return window.OFFICIAL_EXPLANATIONS?.[number] || {};
+    const set = window.TEST_OFFICIAL_EXPLANATIONS || window.TEST2_OFFICIAL_EXPLANATIONS || window.TEST3_OFFICIAL_EXPLANATIONS || {};
+    return set[config.mode]?.[number] || set[number] || {};
   }
-  selected = question.answer;
-  session[question.number] = {
-    ...(session[question.number] || {}),
-    answer: question.answer,
-    correct: true
-  };
-  saveSession();
-  renderQuestion();
-  scrollResultIntoView();
-}
+  function current(i = index) {
+    const base = questions[i] || questions[0];
+    return { ...base, ...officialFor(base.number), ...(overrides[base.number] || {}) };
+  }
+  function selected(number) { return session[number]?.answer; }
+  function isCorrect(question) { return selected(question.number) && question.answer && selected(question.number) === question.answer; }
 
-function renderResult() {
-  const question = getQuestion();
-  const state = session[question.number] || {};
-  el.resultBox.hidden = !state.answer;
-  el.resultBox.className = "result";
-  if (!state.answer) return;
+  function render() {
+    const question = current();
+    if (!question) return;
+    if (el.part) el.part.textContent = question.part || "";
+    if (el.status) el.status.textContent = selected(question.number) ? "已作答" : "未作答";
+    if (el.titleQ) el.titleQ.textContent = `第 ${question.number} 題`;
+    if (el.prompt) el.prompt.textContent = question.prompt || "請看題目截圖並選擇答案。";
+    if (el.jump) { el.jump.value = question.number; el.jump.min = questions[0]?.number || 1; el.jump.max = questions.at(-1)?.number || 200; }
 
-  if (!question.answer) {
-    el.resultBox.classList.add("pending");
-    el.resultBox.innerHTML = `<strong>已選 ${state.answer}</strong><br>這題尚未設定標準答案。`;
-    return;
+    if (el.pageImage) {
+      const figure = el.pageImage.closest("figure");
+      if (question.pageImage) { el.pageImage.src = question.pageImage; el.pageImage.alt = `第 ${question.number} 題題目截圖`; figure?.removeAttribute("hidden"); }
+      else { el.pageImage.removeAttribute("src"); figure?.setAttribute("hidden", ""); }
+    }
+    if (el.passage) {
+      const text = question.passageId && config.passages ? config.passages[question.passageId] : "";
+      el.passage.hidden = !text;
+      el.passage.textContent = text;
+    }
+
+    renderChoices(question);
+    renderResult(question);
+    renderStats();
+    renderMap();
+    renderEditor(question);
   }
 
-  const title = state.correct ? "答對了" : "還差一點";
-  const klass = state.correct ? "correct" : "wrong";
-  const explanation = question.explanation || "詳解尚未加入。你把聽力詳解給我後，我會補到這裡。";
-  el.resultBox.classList.add(klass);
-  el.resultBox.innerHTML = `
-    <strong>${title}</strong><br>
-    你的答案：${state.answer}　標準答案：${question.answer}
-    <hr>
-    <strong>詳解</strong><br>${escapeHtml(explanation).replace(/\n/g, "<br>")}
-  `;
-}
-
-function showPending(message) {
-  el.resultBox.hidden = false;
-  el.resultBox.className = "result pending";
-  el.resultBox.innerHTML = escapeHtml(message);
-  scrollResultIntoView();
-}
-
-function scrollResultIntoView() {
-  requestAnimationFrame(() => {
-    el.resultBox.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-}
-
-function goTo(i) {
-  index = Math.max(0, Math.min(baseQuestions.length - 1, i));
-  renderQuestion();
-}
-
-function move(step) {
-  const visible = filteredIndexes();
-  if (!visible.length) return;
-  const position = visible.indexOf(index);
-  const nextPosition = position === -1 ? 0 : Math.max(0, Math.min(visible.length - 1, position + step));
-  goTo(visible[nextPosition]);
-}
-
-function saveCurrentOverride() {
-  const question = getQuestion();
-  const answer = el.answerEdit.value || null;
-  const explanation = el.explanationEdit.value.trim();
-  overrides[question.number] = {
-    ...(overrides[question.number] || {}),
-    answer,
-    explanation
-  };
-  saveOverrides();
-
-  const state = session[question.number];
-  if (state?.answer) {
-    state.correct = answer ? state.answer === answer : null;
-    saveSession();
-  }
-  renderQuestion();
-}
-
-function importOverrides() {
-  try {
-    const incoming = JSON.parse(el.bulkJson.value);
-    Object.entries(incoming).forEach(([number, value]) => {
-      const key = Number(number);
-      if (!baseQuestions.some((question) => question.number === key)) return;
-      overrides[key] = {
-        ...(overrides[key] || {}),
-        answer: value.answer || overrides[key]?.answer || null,
-        explanation: value.explanation || overrides[key]?.explanation || ""
-      };
+  function renderChoices(question) {
+    if (!el.choices) return;
+    el.choices.innerHTML = "";
+    (question.options || []).forEach((option, i) => {
+      const choice = letters[i];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "choice";
+      button.dataset.choice = choice;
+      button.innerHTML = `<span>${choice}</span><strong>${option}</strong>`;
+      if (selected(question.number) === choice) button.classList.add("selected");
+      button.addEventListener("click", () => {
+        session[question.number] = { ...(session[question.number] || {}), answer: choice };
+        save(storageKey, session);
+        render();
+      });
+      el.choices.appendChild(button);
     });
-    saveOverrides();
-    renderQuestion();
-  } catch {
-    showPending("JSON 格式有誤，請檢查逗號、引號和大括號。");
   }
-}
 
-function exportOverrides() {
-  const merged = {};
-  baseQuestions.forEach((question, i) => {
-    const full = getQuestion(i);
-    merged[question.number] = {
-      answer: full.answer || "",
-      explanation: full.explanation || ""
-    };
-  });
-  el.bulkJson.value = JSON.stringify(merged, null, 2);
-}
+  function renderResult(question = current()) {
+    if (!el.result) return;
+    const answer = selected(question.number);
+    el.result.hidden = !answer;
+    el.result.className = "result";
+    el.result.innerHTML = "";
+    if (!answer) return;
+    if (!question.answer) {
+      el.result.classList.add("pending");
+      el.result.innerHTML = `<strong>你的答案：${answer}</strong><br>這題尚未設定正確答案。`;
+      return;
+    }
+    const correct = answer === question.answer;
+    el.result.classList.add(correct ? "correct" : "wrong");
+    const title = document.createElement("strong");
+    title.textContent = correct ? "答對了" : "再檢查一次";
+    const meta = document.createElement("p");
+    meta.textContent = `你的答案：${answer}　正確答案：${question.answer}`;
+    const exp = document.createElement("p");
+    exp.textContent = question.explanation || "詳解、翻譯與辭彙請看下方截圖。";
+    el.result.append(title, meta, exp);
+    appendExplanationMedia(question);
+  }
 
-function resetSession() {
-  if (!confirm("確定要清除目前聽力作答紀錄嗎？答案和詳解設定會保留。")) return;
-  session = {};
-  saveSession();
-  renderQuestion();
-}
+  function appendExplanationMedia(question) {
+    const images = question.explanationImages || (question.explanationImage ? [question.explanationImage] : []);
+    if (!images.length || !el.result) return;
+    const media = document.createElement("div");
+    media.className = "explanation-media";
+    images.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = `第 ${question.number} 題詳解截圖 ${i + 1}`;
+      media.appendChild(img);
+    });
+    el.result.appendChild(media);
+  }
 
-el.submitAnswer.addEventListener("click", submit);
-el.showAnswer.addEventListener("click", reveal);
-el.nextAfterSubmit.addEventListener("click", () => move(1));
-el.prevQuestion.addEventListener("click", () => move(-1));
-el.nextQuestion.addEventListener("click", () => move(1));
-el.resetSession.addEventListener("click", resetSession);
-el.saveExplanation.addEventListener("click", saveCurrentOverride);
-el.importJson.addEventListener("click", importOverrides);
-el.exportJson.addEventListener("click", exportOverrides);
-el.togglePanel.addEventListener("click", () => el.editorPanel.classList.toggle("open"));
-el.filter.addEventListener("change", (event) => {
-  filter = event.target.value;
-  const visible = filteredIndexes();
-  if (visible.length && !visible.includes(index)) index = visible[0];
-  renderQuestion();
-});
-el.partFilter.addEventListener("change", (event) => {
-  partFilter = event.target.value;
-  const visible = filteredIndexes();
-  if (visible.length && !visible.includes(index)) index = visible[0];
-  renderQuestion();
-});
-el.jumpInput.addEventListener("change", () => {
-  const wanted = Number(el.jumpInput.value);
-  const nextIndex = baseQuestions.findIndex((question) => question.number === wanted);
-  if (nextIndex !== -1) goTo(nextIndex);
-});
-el.flagButton.addEventListener("click", () => {
-  const question = getQuestion();
-  session[question.number] = {
-    ...(session[question.number] || {}),
-    flagged: !(session[question.number] || {}).flagged
-  };
-  saveSession();
-  renderQuestion();
-});
+  function renderStats() {
+    const done = questions.filter((item) => selected(item.number));
+    const correct = done.filter((item) => isCorrect(current(questions.indexOf(item))));
+    if (el.doneCount) el.doneCount.textContent = done.length;
+    if (el.scoreCount) el.scoreCount.textContent = correct.length;
+    if (el.accuracy) el.accuracy.textContent = done.length ? `${Math.round((correct.length / done.length) * 100)}%` : "0%";
+  }
 
-document.addEventListener("keydown", (event) => {
-  if (event.target.matches("input, textarea, select")) return;
-  const key = event.key.toUpperCase();
-  if (letters.includes(key)) choose(key);
-  if (event.key === "Enter" && selected && !submitted) submit();
-  if (event.key === "ArrowRight") move(1);
-  if (event.key === "ArrowLeft") move(-1);
-});
+  function renderMap() {
+    if (!el.map) return;
+    const activeFilter = el.filter?.value || "all";
+    const activePart = el.partFilter?.value || "all";
+    el.map.innerHTML = "";
+    questions.forEach((base, i) => {
+      const question = current(i);
+      const answer = selected(question.number);
+      if (activePart !== "all" && question.part !== activePart) return;
+      if (activeFilter === "todo" && answer) return;
+      if (activeFilter === "wrong" && (!answer || isCorrect(question))) return;
+      if (activeFilter === "flagged" && !session[question.number]?.flagged) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = question.number;
+      button.className = "map-dot";
+      if (i === index) button.classList.add("active");
+      if (answer) button.classList.add(isCorrect(question) ? "done" : "wrong");
+      if (session[question.number]?.flagged) button.classList.add("flagged");
+      button.addEventListener("click", () => { index = i; render(); });
+      el.map.appendChild(button);
+    });
+  }
 
-renderQuestion();
+  function renderEditor(question) {
+    if (el.answerEdit) el.answerEdit.value = overrides[question.number]?.answer || question.answer || "";
+    if (el.explanationEdit) el.explanationEdit.value = overrides[question.number]?.explanation || question.explanation || "";
+    if (el.flag) {
+      const flagged = !!session[question.number]?.flagged;
+      el.flag.setAttribute("aria-pressed", String(flagged));
+      el.flag.textContent = flagged ? "已標記" : "標記";
+    }
+  }
+
+  function move(step) { index = Math.max(0, Math.min(questions.length - 1, index + step)); render(); }
+  el.prev?.addEventListener("click", () => move(-1));
+  el.next?.addEventListener("click", () => move(1));
+  el.nextAfter?.addEventListener("click", () => move(1));
+  el.filter?.addEventListener("change", renderMap);
+  el.partFilter?.addEventListener("change", renderMap);
+  el.jump?.addEventListener("change", () => { const found = questions.findIndex((item) => item.number === Number(el.jump.value)); if (found >= 0) { index = found; render(); } });
+  el.submit?.addEventListener("click", () => renderResult());
+  el.show?.addEventListener("click", () => { const question = current(); session[question.number] = { ...(session[question.number] || {}), answer: question.answer || selected(question.number) || "" }; save(storageKey, session); render(); });
+  el.flag?.addEventListener("click", () => { const question = current(); session[question.number] = { ...(session[question.number] || {}), flagged: !session[question.number]?.flagged }; save(storageKey, session); render(); });
+  el.togglePanel?.addEventListener("click", () => { el.panel?.classList.toggle("open"); });
+  el.saveExplanation?.addEventListener("click", () => { const question = current(); overrides[question.number] = { answer: el.answerEdit?.value || "", explanation: el.explanationEdit?.value || "" }; save(overrideKey, overrides); render(); });
+  el.importJson?.addEventListener("click", () => { try { overrides = { ...overrides, ...JSON.parse(el.bulkJson.value || "{}") }; save(overrideKey, overrides); render(); } catch { alert("JSON 格式錯誤"); } });
+  el.exportJson?.addEventListener("click", () => { if (el.bulkJson) el.bulkJson.value = JSON.stringify(overrides, null, 2); });
+  el.reset?.addEventListener("click", () => { if (confirm("確定要清除本頁作答紀錄？")) { session = {}; save(storageKey, session); render(); } });
+
+  render();
+})();

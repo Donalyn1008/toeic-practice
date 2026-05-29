@@ -1,87 +1,37 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TOEIC Listening Practice</title>
+    <title>Test 1 聽力練習</title>
     <link rel="stylesheet" href="styles.css">
-    <style>
-      .audio-dock {
-        background: #fff;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        box-shadow: var(--shadow);
-        margin-bottom: 14px;
-        padding: 14px;
-      }
-
-      .audio-dock audio {
-        width: 100%;
-      }
-
-      .listening-extra {
-        background: #f7faf9;
-        border: 1px solid #dce6e3;
-        border-radius: 8px;
-        color: #354047;
-        line-height: 1.55;
-        margin-bottom: 16px;
-        padding: 14px;
-        white-space: pre-wrap;
-      }
-
-      .mini-nav {
-        display: flex;
-        gap: 10px;
-        margin-top: 8px;
-      }
-
-      .mini-nav a {
-        align-items: center;
-        background: #eef2f1;
-        border: 1px solid #c7d8d5;
-        border-radius: 7px;
-        color: var(--accent-dark);
-        display: inline-flex;
-        font-weight: 800;
-        min-height: 38px;
-        padding: 0 12px;
-        text-decoration: none;
-      }
-    </style>
   </head>
   <body>
     <header class="topbar">
       <div>
-        <p class="eyebrow">Listening Test</p>
-        <h1>聽力一題一題練習</h1>
+        <p class="eyebrow">TOEIC Practice</p>
+        <h1 id="pageTitle">Test 1 聽力練習</h1>
         <div class="mini-nav">
-          <a href="index.html">閱讀練習</a>
+          <a href="listening.html">Test 1 聽力</a>
+          <a href="index.html">Test 1 閱讀</a>
           <a href="test2-listening.html">Test 2 聽力</a>
           <a href="test2-reading.html">Test 2 閱讀</a>
+          <a href="test3-listening.html">Test 3 聽力</a>
+          <a href="test3-reading.html">Test 3 閱讀</a>
         </div>
       </div>
       <div class="top-actions">
-        <button id="resetSession" type="button" class="ghost">重設作答</button>
-        <button id="togglePanel" type="button">答案 / 詳解</button>
+        <button id="resetSession" type="button" class="ghost">清除紀錄</button>
+        <button id="togglePanel" type="button">答案 / 解析</button>
       </div>
     </header>
 
     <main class="layout">
-      <aside class="sidebar" aria-label="題目清單">
+      <aside class="sidebar" aria-label="題目導覽">
         <div class="stat-grid">
-          <div>
-            <span id="doneCount">0</span>
-            <small>已作答</small>
-          </div>
-          <div>
-            <span id="scoreCount">0</span>
-            <small>答對</small>
-          </div>
-          <div>
-            <span id="accuracy">0%</span>
-            <small>正確率</small>
-          </div>
+          <div><span id="doneCount">0</span><small>已作答</small></div>
+          <div><span id="scoreCount">0</span><small>答對</small></div>
+          <div><span id="accuracy">0%</span><small>正確率</small></div>
         </div>
 
         <label class="field">
@@ -89,105 +39,54 @@
           <select id="filter">
             <option value="all">全部題目</option>
             <option value="todo">未作答</option>
-            <option value="wrong">錯題</option>
-            <option value="flagged">標記題</option>
+            <option value="wrong">答錯</option>
+            <option value="flagged">已標記</option>
           </select>
         </label>
 
         <label class="field">
-          <span>段落</span>
-          <select id="partFilter">
-            <option value="all">全部 Part</option>
-            <option value="Part 1">Part 1</option>
-            <option value="Part 2">Part 2</option>
-            <option value="Part 3">Part 3</option>
-            <option value="Part 4">Part 4</option>
-          </select>
+          <span>Part</span>
+          <select id="partFilter"><option value="all">全部 Part</option><option value="Part 1">Part 1</option><option value="Part 2">Part 2</option><option value="Part 3">Part 3</option><option value="Part 4">Part 4</option></select>
         </label>
 
         <div class="jump-row">
           <button id="prevQuestion" type="button" class="icon-btn" title="上一題">‹</button>
-          <label class="field jump-field">
-            <span>跳題</span>
-            <input id="jumpInput" type="number" min="1" max="100" value="1">
-          </label>
+          <label class="field jump-field"><span>題號</span><input id="jumpInput" type="number" value="1"></label>
           <button id="nextQuestion" type="button" class="icon-btn" title="下一題">›</button>
         </div>
-
         <div id="questionMap" class="question-map"></div>
       </aside>
 
       <section class="practice">
-        <div class="audio-dock">
-          <audio id="audioPlayer" controls preload="metadata"></audio>
-        </div>
-
+        <div id="audioDock" class="audio-dock" hidden><audio id="audioPlayer" controls preload="metadata"></audio></div>
         <div class="question-shell">
-          <div class="question-meta">
-            <span id="partLabel"></span>
-            <span id="statusLabel"></span>
-          </div>
-
-          <article id="extraBox" class="listening-extra" hidden></article>
-
-          <figure id="sourcePage" class="source-page" hidden>
-            <img id="pageImage" src="" alt="">
-          </figure>
-
+          <div class="question-meta"><span id="partLabel"></span><span id="statusLabel"></span></div>
+          <article id="passageBox" class="passage" hidden></article>
+          <figure class="source-page"><img id="pageImage" src="" alt=""></figure>
           <div class="question-card">
-            <div class="question-heading">
-              <h2 id="questionTitle"></h2>
-              <button id="flagButton" type="button" class="flag" aria-pressed="false">標記</button>
-            </div>
+            <div class="question-heading"><h2 id="questionTitle"></h2><button id="flagButton" type="button" class="flag" aria-pressed="false">標記</button></div>
             <p id="questionPrompt"></p>
             <div id="choices" class="choices" role="radiogroup" aria-label="選項"></div>
           </div>
-
           <div class="answer-actions">
             <button id="submitAnswer" type="button">確認答案</button>
-            <button id="showAnswer" type="button" class="ghost">看答案</button>
+            <button id="showAnswer" type="button" class="ghost">顯示答案</button>
             <button id="nextAfterSubmit" type="button" class="ghost">下一題</button>
           </div>
-
           <section id="resultBox" class="result" hidden></section>
         </div>
       </section>
 
-      <aside id="editorPanel" class="editor-panel" aria-label="答案與詳解編輯">
-        <h2>答案 / 詳解</h2>
-        <p class="panel-note">聽力答案還沒給，所以先留空。你之後傳答案表，我可以一次補入。</p>
-
-        <label class="field">
-          <span>本題答案</span>
-          <select id="answerEdit">
-            <option value="">未設定</option>
-            <option value="A">A</option>
-            <option value="B">B</option>
-            <option value="C">C</option>
-            <option value="D">D</option>
-          </select>
-        </label>
-
-        <label class="field">
-          <span>本題詳解</span>
-          <textarea id="explanationEdit" rows="8" placeholder="把聽力詳解貼在這裡"></textarea>
-        </label>
-
-        <button id="saveExplanation" type="button">儲存本題設定</button>
-
-        <details>
-          <summary>匯入 / 匯出答案詳解 JSON</summary>
-          <textarea id="bulkJson" rows="8" placeholder='例如：{"1":{"answer":"B","explanation":"圖片中男子正在整理袋子..."}}'></textarea>
-          <div class="bulk-actions">
-            <button id="importJson" type="button" class="ghost">匯入</button>
-            <button id="exportJson" type="button" class="ghost">匯出</button>
-          </div>
-        </details>
+      <aside id="editorPanel" class="editor-panel" aria-label="答案解析編輯">
+        <h2>答案 / 解析</h2>
+        <p class="panel-note">可手動修正答案或補充解析。正式詳解會在答題後以截圖顯示。</p>
+        <label class="field"><span>正確答案</span><select id="answerEdit"><option value="">未設定</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
+        <label class="field"><span>解析</span><textarea id="explanationEdit" rows="8" placeholder="輸入補充解析"></textarea></label>
+        <button id="saveExplanation" type="button">儲存</button>
+        <details><summary>匯入 / 匯出 JSON</summary><textarea id="bulkJson" rows="8" placeholder='{"101":{"answer":"A","explanation":"..."}}'></textarea><div class="bulk-actions"><button id="importJson" type="button" class="ghost">匯入</button><button id="exportJson" type="button" class="ghost">匯出</button></div></details>
       </aside>
     </main>
 
-    <script src="listening-data.js"></script>
-    <script src="listening-official-explanations.js"></script>
-    <script src="listening-app.js"></script>
+    <script src="listening-data.js"></script><script src="listening-official-explanations.js"></script><script src="listening-app.js"></script>
   </body>
 </html>

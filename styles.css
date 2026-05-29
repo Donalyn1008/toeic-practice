@@ -483,6 +483,21 @@ summary {
   margin-bottom: 10px;
 }
 
+.explanation-media {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.explanation-media img {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  display: block;
+  max-width: 100%;
+}
+
 @media (max-width: 1080px) {
   .layout {
     grid-template-columns: 240px minmax(0, 1fr);

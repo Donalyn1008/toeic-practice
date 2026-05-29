@@ -1,105 +1,33 @@
-window.LISTENING_OFFICIAL_EXPLANATIONS = {
-  1: { answer: "C", explanation: "圖片中有人正在整理/打包衣物，符合 Some clothes are being packed." },
-  2: { answer: "A", explanation: "圖片中男子正在使用筆電，符合 A man is using a laptop." },
-  3: { answer: "D", explanation: "圖片中男子在櫃台前等待，符合 A man is waiting at a counter." },
-  4: { answer: "D", explanation: "圖片中兩人戴著口罩，符合 They are wearing face masks." },
-  5: { answer: "B", explanation: "圖片中桌子在裝卸坡道旁，符合 A table is next to a loading ramp." },
-  6: { answer: "C", explanation: "圖片中男子靠在桌邊看筆電，符合 The man is leaning over a table." },
+﻿window.LISTENING_OFFICIAL_EXPLANATIONS = (() => {
+  const parse = (text) => Object.fromEntries(text.split(',').map((part) => {
+    const [n, a] = part.trim().split(':');
+    return [n, a];
+  }));
+  const image = (page) => `test1_listening_explanations/page_${String(page).padStart(2, "0")}.png`;
+  const buildMap = () => {
+    const map = {};
+    const single = (start, end, page) => { for (let n = start; n <= end; n += 1) map[n] = { end: n, images: [image(page)] }; };
+    const group = (start, end, pages) => {
+      const images = [].concat(pages).map(image);
+      for (let n = start; n <= end; n += 1) map[n] = { end, images: n === end ? images : [] };
+    };
+    single(1,9,1); single(10,20,2); single(21,31,3);
+[[32,34,4],[35,37,4],[38,40,4],[41,43,4],[44,46,5],[47,49,5],[50,52,5],[53,55,6],[56,58,6],[59,61,6],[62,64,7],[65,67,7],[68,70,7],[71,73,8],[74,76,8],[77,79,8],[80,82,8],[83,85,9],[86,88,9],[89,91,9],[92,94,10],[95,97,10],[98,100,10]].forEach(([s,e,p]) => group(s,e,p));
+    return map;
+  };
+  const map = buildMap();
+  const entries = (answers) => Object.fromEntries(Object.entries(answers).map(([number, answer]) => {
+    const n = Number(number);
+    const detail = map[n] || {};
+    const waiting = detail.end && detail.end !== n && !detail.images?.length;
+    return [number, {
+      answer,
+      explanation: waiting ? `本題組的翻譯、解析與辭彙會顯示在第 ${detail.end} 題。` : "詳解、翻譯與辭彙請看下方截圖。",
+      ...(detail.images?.length === 1 ? { explanationImage: detail.images[0] } : {}),
+      ...(detail.images?.length > 1 ? { explanationImages: detail.images } : {})
+    }];
+  }));
+  const answers = parse('1:C,2:A,3:D,4:D,5:B,6:C,7:A,8:B,9:C,10:B,11:C,12:A,13:B,14:B,15:B,16:C,17:C,18:B,19:A,20:B,21:A,22:C,23:A,24:B,25:A,26:A,27:C,28:B,29:A,30:C,31:C,32:A,33:B,34:B,35:C,36:B,37:A,38:D,39:B,40:A,41:A,42:B,43:D,44:C,45:A,46:A,47:D,48:D,49:B,50:C,51:D,52:B,53:B,54:C,55:C,56:A,57:D,58:A,59:D,60:C,61:B,62:C,63:A,64:D,65:D,66:B,67:A,68:B,69:A,70:D,71:C,72:B,73:C,74:D,75:B,76:B,77:C,78:A,79:A,80:B,81:D,82:C,83:C,84:A,85:B,86:A,87:A,88:D,89:C,90:B,91:A,92:A,93:D,94:D,95:B,96:D,97:D,98:B,99:C,100:B');
+  return entries(answers);
+})();
 
-  7: { answer: "A", explanation: "問 T-shirts 的顏色，直接回答 White." },
-  8: { answer: "B", explanation: "詢問 marketing campaign 進度，回覆整個團隊會收到 e-mail 更新。" },
-  9: { answer: "C", explanation: "問 trade show 的代表人，回答正在等 Greg 回覆。" },
-  10: { answer: "B", explanation: "問新手機何時上市，回答 On Friday." },
-  11: { answer: "C", explanation: "問會議是否可以在這裡開，回答 conference room 會更好。" },
-  12: { answer: "A", explanation: "問 engineering team 在哪一層，回答 They're on the seventh." },
-  13: { answer: "B", explanation: "提到電影評價好，最自然回應很多票已售完。" },
-  14: { answer: "B", explanation: "問你怎麼拿到外送服務，回答朋友推薦。" },
-  15: { answer: "B", explanation: "問販賣機是否故障，回答有人可以修。" },
-  16: { answer: "C", explanation: "問工廠檢查何時開始，回答 CEO 一到就開始。" },
-  17: { answer: "C", explanation: "問是否要為下週午餐預約，回答 Why don't I handle that?" },
-  18: { answer: "B", explanation: "問是否願意週末工作，回答 Sorry, I can't." },
-  19: { answer: "A", explanation: "問早上辦公室的人是誰，回答 The new intern." },
-  20: { answer: "B", explanation: "問能否取得遊樂園折扣，回答看 guidebook。" },
-  21: { answer: "A", explanation: "提到商場不如以前受歡迎，回覆它的位置仍方便。" },
-  22: { answer: "C", explanation: "問是否看到新看板，回答在 Seaward Building 那個。" },
-  23: { answer: "A", explanation: "問延長期限的原因，回答發現一些錯誤。" },
-  24: { answer: "B", explanation: "問多少人會參加法律會議，回答 Mark 和我一定會去。" },
-  25: { answer: "A", explanation: "問是否續租，回答決定後會告知。" },
-  26: { answer: "A", explanation: "問何時設定預算，回答上週董事會議。" },
-  27: { answer: "C", explanation: "問產品示範後去哪裡，回答到 conference room。" },
-  28: { answer: "B", explanation: "說會免費安裝安全警報器，回覆看到相關標誌。" },
-  29: { answer: "A", explanation: "否定疑問句抱怨花不理想，回答也找不到好的。" },
-  30: { answer: "C", explanation: "問在餐廳點了什麼，回答有 steak。" },
-  31: { answer: "C", explanation: "問是否自己找得到辦公室，回答會看 directory。" },
-
-  32: { answer: "A", explanation: "對話提到 Tech Solutions Repair Shop 和修筆電，男子最可能在維修店工作。" },
-  33: { answer: "B", explanation: "男子說能 recover your data，所以答案是 Recover some data。" },
-  34: { answer: "B", explanation: "男子請女子 Thursday afternoon 再回來，表示改天再來。" },
-  35: { answer: "C", explanation: "男子說昨天看了 Thai cuisine 的節目。" },
-  36: { answer: "B", explanation: "女子建議購買 Thai seasoning。" },
-  37: { answer: "A", explanation: "女子說該商品目前缺貨，表示 item unavailable。" },
-  38: { answer: "D", explanation: "對話提到 product we designed together，兩人最可能是產品設計師。" },
-  39: { answer: "B", explanation: "女子說可以放在她桌上，表示稍後再處理。" },
-  40: { answer: "A", explanation: "男子說會 talk to Patrick，接下來會和同事談。" },
-  41: { answer: "A", explanation: "女子擔心 studio reception area 看起來過時，是外觀問題。" },
-  42: { answer: "B", explanation: "男子提到 furniture is in need of replacement，要改變家具。" },
-  43: { answer: "D", explanation: "女子說會上網找選項，表示 search for some items。" },
-  44: { answer: "C", explanation: "男子說 customer assistance，最可能屬 customer service。" },
-  45: { answer: "A", explanation: "男子要求第一所學校名稱作為安全問題。" },
-  46: { answer: "A", explanation: "男子指示點連結並輸入新密碼，表示 change a password。" },
-  47: { answer: "D", explanation: "提案內容是給員工 company cell phones。" },
-  48: { answer: "D", explanation: "女子說 Friday 已討論過，表示她已給過意見。" },
-  49: { answer: "B", explanation: "女子說會聯絡 CEO，表示 contact a senior executive。" },
-  50: { answer: "C", explanation: "對話討論 presentation materials。" },
-  51: { answer: "D", explanation: "提到 considering closing Bendale office，表示可能關閉。" },
-  52: { answer: "B", explanation: "女子請男子 11 A.M. 前寄 e-mail。" },
-  53: { answer: "B", explanation: "活動是為即將退休的 senior manager 辦派對。" },
-  54: { answer: "C", explanation: "女子問 reception hall 是否足夠容納人數，問的是場地容量。" },
-  55: { answer: "C", explanation: "男子說 microphone and speaker 可免費設定，屬 audio system。" },
-  56: { answer: "A", explanation: "對話主題是出勤紀錄有誤。" },
-  57: { answer: "D", explanation: "男子說 June 5 到機場接親戚。" },
-  58: { answer: "A", explanation: "女子請男子 fill out a new form。" },
-  59: { answer: "D", explanation: "對話討論 ecology conference 的舉辦地點。" },
-  60: { answer: "C", explanation: "Jeremiah 說剛訂了機票，表示 made a reservation。" },
-  61: { answer: "B", explanation: "女子為提供錯誤資訊道歉。" },
-  62: { answer: "C", explanation: "下週會安裝 fire sprinklers，屬 equipment installed。" },
-  63: { answer: "A", explanation: "女子需要週一使用 storage area 旁的 empty office，圖中為 Room 301。" },
-  64: { answer: "D", explanation: "Mr. Hobbs moved to Seattle office，表示調到不同分公司。" },
-  65: { answer: "D", explanation: "對話提到 sportswear shops，兩人在服飾公司工作。" },
-  66: { answer: "B", explanation: "要擴張 second-highest sales volume 的分店，圖表為 Denver。" },
-  67: { answer: "A", explanation: "男子下午會寫 report about the suggestion。" },
-  68: { answer: "B", explanation: "Javier Marquez 的地址錯誤，應為 26 Shire Road。" },
-  69: { answer: "A", explanation: "男子建議 arrange a new appointment time。" },
-  70: { answer: "D", explanation: "女子說顧客會得到免費服務。" },
-
-  71: { answer: "C", explanation: "講者宣布改變公司服裝政策，主題是 company policy。" },
-  72: { answer: "B", explanation: "會提供 updated employee manuals。" },
-  73: { answer: "C", explanation: "接下來兩週會請顧客提供 feedback。" },
-  74: { answer: "D", explanation: "公告給 Montcalm Resort guests，聽眾是度假村客人。" },
-  75: { answer: "B", explanation: "二樓 lost-and-found desk 在 ski rental shop 旁。" },
-  76: { answer: "B", explanation: "領回物品需 provide a brief description。" },
-  77: { answer: "C", explanation: "電話留言提到 logo design，講者在 graphic design company 工作。" },
-  78: { answer: "A", explanation: "講者尚未收到 Mr. Sellers 回覆，擔心客戶未聯絡。" },
-  79: { answer: "A", explanation: "講者說不需要其他東西，表示已準備好開始任務。" },
-  80: { answer: "B", explanation: "FinancePro makes it easy to fill out required forms。" },
-  81: { answer: "D", explanation: "優點是 regular updates。" },
-  82: { answer: "C", explanation: "2 月 15 日前訂購可省 40 美元，表示取得折扣。" },
-  83: { answer: "C", explanation: "講者自稱 tour guide Neville。" },
-  84: { answer: "A", explanation: "講者提醒不能拍照。" },
-  85: { answer: "B", explanation: "下午將有 corporate fund-raising event。" },
-  86: { answer: "A", explanation: "Maria Lopez 是 local author of several best-selling novels。" },
-  87: { answer: "A", explanation: "捐款足以購買 flooring materials。" },
-  88: { answer: "D", explanation: "還有很多工作要做，表示工程可能需要更久。" },
-  89: { answer: "C", explanation: "speech 在 annual party 上，地點最可能是 company party。" },
-  90: { answer: "B", explanation: "Havana branch 收到 over 1,000 positive reviews。" },
-  91: { answer: "A", explanation: "Clara Snow 將上台致詞，所以接下來 worker will give a speech。" },
-  92: { answer: "A", explanation: "next Monday 開始 lobby renovations。" },
-  93: { answer: "D", explanation: "There will be signs 表示員工可辨識封閉區域。" },
-  94: { answer: "D", explanation: "有疑問可 call our facilities team。" },
-  95: { answer: "B", explanation: "講者在 Global Interior Design Convention 的 booth，最可能在 convention booth。" },
-  96: { answer: "D", explanation: "產品有 heating function 與 touch-screen panel，圖表對應 SwiftLux。" },
-  97: { answer: "D", explanation: "講者說若想試坐請 line up in front of our booth。" },
-  98: { answer: "B", explanation: "聽者早上詢問 flyer 相關內容。" },
-  99: { answer: "C", explanation: "要把 seasonal fruit 折扣改為 25 percent off，改變的是 25。" },
-  100: { answer: "B", explanation: "講者鼓勵使用 free delivery 服務。" }
-};
